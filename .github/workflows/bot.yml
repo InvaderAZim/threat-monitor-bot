@@ -1,0 +1,41 @@
+name: Threat Monitor Bot
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '*/50 * * * *'
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore threats.json
+        uses: actions/cache@v4
+        with:
+          path: threats.json
+          key: threats-json-${{ github.run_id }}
+          restore-keys: |
+            threats-json-
+
+      - name: Run bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          OUTPUT_CHAT_ID: ${{ secrets.OUTPUT_CHAT_ID }}
+          MONITORED_CITIES: ${{ secrets.MONITORED_CITIES }}
+        run: python bot.py
